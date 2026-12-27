@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NANI CRASH AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090d18;color:#fff;font-family:Arial,sans-serif;padding:18px}
+header{text-align:center;padding:22px;background:#17102e;border:1px solid #7445d9;border-radius:18px}
+header h1{color:#b78cff;margin:0 0 8px}
+header p{color:#c7b6e9;margin:0}
+h2{font-size:18px}
+.card{background:#151c2d;border:1px solid #303b52;border-radius:15px;padding:17px;margin:15px 0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#202943;padding:13px;border-radius:12px}
+.stat small{color:#b6c1d5}
+.stat strong{display:block;font-size:24px;margin-top:8px}
+input,select,button{width:100%;padding:14px;border-radius:10px;border:1px solid #52617c;background:#0d1424;color:white;font-size:16px;margin-top:9px}
+button{background:#7139ce;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#303b52}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:10px 5px;border-bottom:1px solid #34405a;font-size:13px}
+.low{color:#ff7474}.mid{color:#ffc66d}.high{color:#60e69a}
+.bar{height:13px;background:#303b52;border-radius:10px;overflow:hidden;margin-top:8px}
+.fill{height:100%;background:#a477ff}
+.note{font-size:12px;color:#aab4c8;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+<h1>🤖 NANI CRASH AI</h1>
+<p>Analyse statistique des jeux Crash</p>
+</header>
+
+<div class="card">
+<h2>🎮 Plateforme</h2>
+<select id="platform">
+<option>1win Aviator</option>
+<option>Betwinner</option>
+<option>Paripesa</option>
+<option>Autre Crash</option>
+</select>
+</div>
+
+<div class="card">
+<h2>📊 Tableau de bord</h2>
+<div class="stats">
+<div class="stat"><small>Total des résultats</small><strong id="total">0</strong></div>
+<div class="stat"><small>Moyenne</small><strong id="average">0.00x</strong></div>
+<div class="stat"><small>Maximum enregistré</small><strong id="maximum">0.00x</strong></div>
+<div class="stat"><small>Médiane</small><strong id="median">0.00x</strong></div>
+</div>
+</div>
+
+<div class="card">
+<h2>➕ Ajouter un résultat</h2>
+<input id="multiplier" type="number" min="1" step="0.01" placeholder="Exemple : 2.45">
+<button onclick="addResult()">ENREGISTRER LE MULTIPLICATEUR</button>
+<p class="note">Entre le résultat réellement affiché dans ton jeu.</p>
+</div>
+
+<div class="card">
+<h2>📈 Répartition statistique</h2>
+<p>En dessous de 2x <strong id="lowCount">0</strong></p>
+<div class="bar"><div class="fill" id="lowBar"></div></div>
+<p>De 2x à moins de 10x <strong id="midCount">0</strong></p>
+<div class="bar"><div class="fill" id="midBar"></div></div>
+<p>10x et plus <strong id="highCount">0</strong></p>
+<div class="bar"><div class="fill" id="highBar"></div></div>
+</div>
+
+<div class="card">
+<h2>🕒 Historique des résultats</h2>
+<table>
+<thead><tr><th>Plateforme</th><th>Résultat</th></tr></thead>
+<tbody id="history"></tbody>
+</table>
+<button class="secondary" onclick="clearHistory()">EFFACER L'HISTORIQUE</button>
+</div>
+
+<div class="card">
+<h2>🧠 Analyse</h2>
+<p id="analysis">Ajoute des résultats pour commencer l'analyse statistique.</p>
+<p class="note">Les statistiques décrivent uniquement les résultats enregistrés. Elles ne prédisent pas le prochain tour et ne garantissent aucun gain.</p>
+</div>
+
+<script>
+let data=[];
+try{data=JSON.parse(localStorage.getItem("naniCrashData")||"[]");}
+catch(e){data=[];}
+
+function save(){
+localStorage.setItem("naniCrashData",JSON.stringify(data));
+}
+
+function addResult(){
+const input=document.getElementById("multiplier");
+const value=Number(input.value);
+if(!Number.isFinite(value)||value<1){
+alert("Entre un multiplicateur valide, supérieur ou égal à 1.");
+return;
+}
+data.unshift({
+platform:document.getElementById("platform").value,
+value:value
+});
+if(data.length>500)data.pop();
+save();
+input.value="";
+render();
+}
+
+function clearHistory(){
+if(confirm("Effacer tout l'historique enregistré ?")){
+data=[];
+save();
+render();
+}
+}
+
+function render(){
+const values=data.map(x=>x.value);
+const total=values.length;
+const sorted=[...values].sort((a,b)=>a-b);
+const sum=values.reduce((a,b)=>a+b,0);
+const average=total?sum/total:0;
+const median=total?(total%2?sorted[(total-1)/2]:(sorted[total/2-1]+sorted[total/2])/2):0;
+const maximum=total?Math.max(...values):0;
+const low=values.filter(x=>x<2).length;
+const mid=values.filter(x=>x>=2&&x<10).length;
+const high=values.filter(x=>x>=10).length;
+
+document.getElementById("total").textContent=total;
+document.getElementById("average").textContent=average.toFixed(2)+"x";
+document.getElementById("maximum").textContent=maximum.toFixed(2)+"x";
+document.getElementById("median").textContent=median.toFixed(2)+"x";
+document.getElementById("lowCount").textContent=low;
+document.getElementById("midCount").textContent=mid;
+document.getElementById("highCount").textContent=high;
+
+["low","mid","high"].forEach((id,i)=>{
+const count=[low,mid,high][i];
+document.getElementById(id+"Bar").style.width=(total?count/total*100:0)+"%";
+});
+
+document.getElementById("history").innerHTML=data.slice(0,50).map(x=>
+"<tr><td>"+escapeHTML(x.platform)+"</td><td class='"+(x.value<2?"low":x.value<10?"mid":"high")+"'>"+x.value.toFixed(2)+"x</td></tr>"
+).join("");
+
+document.getElementById("analysis").textContent=total
+?"Sur "+total+" résultats enregistrés : "+low+" sous 2x, "+mid+" entre 2x et 10x, et "+high+" à partir de 10x. Moyenne observée : "+average.toFixed(2)+"x."
+:"Ajoute des résultats pour commencer l'analyse statistique.";
+}
+
+function escapeHTML(s){
+return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+render();
+</script>
+</body>
+</html>
